@@ -1,0 +1,105 @@
+# Spam Email Detection with Deep Learning
+
+Classifies emails as **spam (1)** or **legit (0)**. One script trains a baseline CNN, runs two controlled experiments, picks the final model and evaluates it on held-out data.
+
+## 1. Setup (Windows PowerShell)
+
+You need **64-bit Python 3.12 or newer**. The full run was done on 3.13.
+
+Put these files in one folder:
+
+```
+spam-detector/
+├── spam_detector.py
+├── requirements.txt
+├── README.md
+└── archive.zip        <- the Kaggle download
+```
+
+Open PowerShell in that folder and run:
+
+```powershell
+# create and activate a virtual environment
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# install the libraries
+pip install -r requirements.txt
+
+# unzip the dataset into .\data
+Expand-Archive archive.zip -DestinationPath data
+```
+
+The CSV files must sit directly inside `data`, for example `data\Enron.csv`.
+
+## 2. Run
+
+```powershell
+python spam_detector.py
+```
+
+The full run (3 models x 3 seeds) takes about 30 minutes on a 2-core CPU. No GPU is needed.
+
+**Quick run:** set `SEEDS = [0]` near the top of the script. This takes about a third of the time. The CNN and BiLSTM are almost tied, so a one-seed run can pick the BiLSTM as the final model. Use the full run for reported results.
+
+## 3. Output
+
+Tables are printed in the terminal. These files are saved in `results`:
+
+| File | What it shows |
+|---|---|
+| `learning_curves.png` | Training and validation loss per epoch |
+| `final_evaluation.png` | Experiment comparison and confusion matrices |
+| `experiments.csv` | Validation scores for every model and seed |
+| `misclassified.csv` | Every wrong prediction, most confident first |
+| `spam_model.keras`, `vocabulary.txt` | The trained model and its word list |
+
+## 4. Dataset
+
+[Phishing Email Dataset](https://www.kaggle.com/datasets/naserabdullahalam/phishing-email-dataset) (Kaggle): 82,486 emails, 42,891 spam and 39,595 legit.
+
+The script uses the six source files: `CEAS_08`, `Enron`, `Ling`, `Nazario`, `Nigerian_Fraud` and `SpamAssasin`. It does not use the merged `phishing_email.csv`, because that file does not say which source each email came from. The split and the error analysis need this.
+
+| Part | Emails | Used for |
+|---|---|---|
+| Train | 48,918 | Learning |
+| Validation | 10,482 | Early stopping and choosing the model |
+| Test | 10,483 | Final evaluation only |
+| Unseen source (SpamAssasin) | 5,479 | Final evaluation on a source not used in training |
+
+7,124 emails that were empty or duplicated after cleaning are removed before the split, so the same email cannot be in both train and test.
+
+## 5. Experiments
+
+Each experiment changes one thing. Everything else stays the same.
+
+| | Change | Validation F1 (mean ± std, 3 seeds) |
+|---|---|---|
+| **Baseline** | CNN, letters only | **0.9895 ± 0.0004** |
+| Experiment 1 | Architecture: BiLSTM | 0.9890 ± 0.0005 |
+| Experiment 2 | Preprocessing: keep links, numbers, money signs and "!" as tokens | 0.9878 ± 0.0009 |
+
+The final model is the baseline CNN. It has the best validation F1 and is simpler than the BiLSTM.
+
+## 6. Final results
+
+| | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| Test set | 0.986 | 0.986 | 0.987 | 0.986 | 0.999 |
+| Unseen source | 0.857 | 0.652 | 0.949 | 0.773 | 0.965 |
+
+## 7. Limitations
+
+- The model is weaker on new email sources. It wrongly flags 17.5% of legit emails from the unseen source, compared with 1.5% on the test set.
+- Only the first 200 words of each email are read. Sender, attachments and link addresses are not analysed.
+- It cannot read encoded (base64) emails.
+- Results may differ slightly between computers, even with the same seeds.
+
+## 8. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `Activate.ps1 cannot be loaded` | Run `Set-ExecutionPolicy -Scope Process Bypass`, then activate again |
+| `No matching distribution found for numpy` | Your Python is older than 3.12. Install a newer version and recreate `.venv` |
+| `FileNotFoundError: data/CEAS_08.csv` | The CSVs are not directly inside `data`, or you are running from another folder |
+| Warnings about oneDNN or "does not support masking" | Safe to ignore |
