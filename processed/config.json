@@ -1,0 +1,16 @@
+{
+  "seed": 42,
+  "max_len": 512,
+  "vocab_size": 30000,
+  "class_weights": {
+    "0": 0.9773753952717964,
+    "1": 1.0236968693320716
+  },
+  "cleaning_log": {
+    "raw": 82486,
+    "valid_label": 82486,
+    "at_least_3_tokens": 82477,
+    "no_conflicting_labels": 82476,
+    "deduplicated": 74181
+  }
+}
