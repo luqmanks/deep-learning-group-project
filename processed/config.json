@@ -6,8 +6,12 @@
   "cleaning_log": {
     "raw": 82486,
     "valid_label": 82486,
-    "at_least_3_words": 81928,
-    "no_conflicting_labels": 81926,
-    "deduplicated": 72944
+    "at_least_3_words": 81876,
+    "no_conflicting_labels": 81874,
+    "deduplicated": 72877,
+    "external_near_copies_dropped": 674,
+    "val_identical_inputs_dropped": 12,
+    "test_identical_inputs_dropped": 47,
+    "external_identical_inputs_dropped": 0
   }
 }

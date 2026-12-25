@@ -64,12 +64,12 @@ The notebook uses the six source files: `CEAS_08`, `Enron`, `Ling`, `Nazario`, `
 
 | Part | Emails | Used for |
 |---|---|---|
-| Train | 47,236 | Learning and building the vocabulary |
-| Validation | 10,122 | Early stopping and choosing the model |
-| Test | 10,123 | Final evaluation only |
-| Unseen source (SpamAssasin) | 5,463 | Final evaluation on a source not used in training |
+| Train | 47,197 | Learning and building the vocabulary |
+| Validation | 10,101 | Early stopping and choosing the model |
+| Test | 10,066 | Final evaluation only |
+| Unseen source (SpamAssasin) | 4,780 | Final evaluation on a source not used in training |
 
-Cleaning masks links, email addresses and long numbers, including links written with spaces between the characters. Emails with fewer than 3 words, conflicting labels or the same first 200 words are removed before the split (82,486 rows down to 72,944). The baseline reads words only. Experiment 2 also keeps cue tokens (links, addresses, numbers, money signs and "!").
+Cleaning decodes leftover email encodings, removes attachment data, and masks links, email addresses and long numbers. Emails with fewer than 3 words, conflicting labels or the same first 200 words are removed (82,486 rows down to 72,877). Near copies (TF-IDF cosine similarity of 0.9 or more) are kept in the same part, SpamAssasin emails that nearly copy another source are dropped, and validation or test rows whose model input already appears earlier are removed. The baseline reads words only. Experiment 2 also keeps cue tokens (links, addresses, numbers, money signs and "!").
 
 ## 5. Experiments
 
