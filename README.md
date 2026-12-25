@@ -34,6 +34,8 @@ The CSV files must sit directly inside `data`, for example `data\Enron.csv`.
 
 ## 2. Run
 
+First run `01_data_preparation.ipynb` (VS Code or Jupyter, Run All). It cleans and splits the data and writes `processed/`. Then:
+
 ```powershell
 python spam_detector.py
 ```
@@ -58,18 +60,20 @@ Tables are printed in the terminal. These files are saved in `results`:
 
 [Phishing Email Dataset](https://www.kaggle.com/datasets/naserabdullahalam/phishing-email-dataset) (Kaggle): 82,486 emails, 42,891 spam and 39,595 legit.
 
-The script uses the six source files: `CEAS_08`, `Enron`, `Ling`, `Nazario`, `Nigerian_Fraud` and `SpamAssasin`. It does not use the merged `phishing_email.csv`, because that file does not say which source each email came from. The split and the error analysis need this.
+The notebook uses the six source files: `CEAS_08`, `Enron`, `Ling`, `Nazario`, `Nigerian_Fraud` and `SpamAssasin`. It does not use the merged `phishing_email.csv`, because that file does not say which source each email came from. The split and the error analysis need this.
 
 | Part | Emails | Used for |
 |---|---|---|
-| Train | 48,918 | Learning |
-| Validation | 10,482 | Early stopping and choosing the model |
-| Test | 10,483 | Final evaluation only |
-| Unseen source (SpamAssasin) | 5,479 | Final evaluation on a source not used in training |
+| Train | 47,236 | Learning and building the vocabulary |
+| Validation | 10,122 | Early stopping and choosing the model |
+| Test | 10,123 | Final evaluation only |
+| Unseen source (SpamAssasin) | 5,463 | Final evaluation on a source not used in training |
 
-7,124 emails that were empty or duplicated after cleaning are removed before the split, so the same email cannot be in both train and test.
+Cleaning masks links, email addresses and long numbers, including links written with spaces between the characters. Emails with fewer than 3 words, conflicting labels or the same first 200 words are removed before the split (82,486 rows down to 72,944). The baseline reads words only. Experiment 2 also keeps cue tokens (links, addresses, numbers, money signs and "!").
 
 ## 5. Experiments
+
+> The numbers in sections 5 to 7 come from the earlier data pipeline. Rerun `spam_detector.py` and update them before using them.
 
 Each experiment changes one thing. Everything else stays the same.
 

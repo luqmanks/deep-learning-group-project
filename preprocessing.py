@@ -2,24 +2,40 @@ import html
 import re
 
 MAX_CHARS = 20000
+MAX_LEN = 200
 PAD, UNK = 0, 1
+MASKS = ("urltoken", "emailtoken", "numtoken")
+
+_TLD = r"(?:com|net|org|edu|gov|biz|info|uk|ru|cn|hk|in|de|us|jp|au|ca|fr)\b"
+# Some sources put spaces inside links and addresses ("http : / / www . site . com / page")
+_HOST = r"(?:(?:[\w-]+\s*\.\s*){0,5}?[\w-]+\s*\.\s*" + _TLD + r"(?:\s*\.\s*(?:uk|au|cn|hk|jp)\b)?|[\w-]+)"
+_PATH = r"(?:\s*/(?:\s*[\w%~-]+(?:\s*[.?=&#_-]\s*[\w%~-]+)*)?)*"
+SPACED_URL = re.compile(r"(?i)\b(?:https?\s*:\s*/\s*/\s*|www\s*\.\s*)(?:www\s*\.\s*)?" + _HOST + _PATH)
+SPACED_EMAIL = re.compile(r"(?i)\b[\w.+-]+\s*@\s*(?:[\w-]+\s*\.\s*){1,4}?" + _TLD)
 
 def clean_text(subject, body):
-    """Join subject and body, strip markup and mask URLs, emails and long numbers."""
+    """Join subject and body, strip markup and mask links, email addresses and long numbers."""
     parts = [p for p in (subject, body) if isinstance(p, str)]
     text = html.unescape(" ".join(parts)[:MAX_CHARS])
     text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text)
     # keep link targets before the tags are removed
     text = re.sub(r"""(?i)<a\s[^<>]*?href\s*=\s*["']?((?:https?://|www\.)[^"'\s<>]+)[^<>]*>""", r" \1 ", text)
     text = re.sub(r"(?i)\b(?:https?://|www\.)[^\s<>\"']+", " urltoken ", text)
-    text = re.sub(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b", " emailtoken ", text)
+    text = SPACED_URL.sub(" urltoken ", text)
+    text = SPACED_EMAIL.sub(" emailtoken ", text)
     text = re.sub(r"</?[A-Za-z!][^<>]{0,500}>", " ", text)
     text = re.sub(r"\d{5,}", " numtoken ", text)
     return re.sub(r"\s+", " ", text).strip()
 
-def tokenize(text):
-    return re.findall(r"[a-z]+|\d+|[!$%?]", text.lower())
+def tokenize(text, cues=False):
+    """cues=False keeps words only. cues=True also keeps links, addresses, numbers, money signs and '!'."""
+    text = text.lower()
+    if not cues:
+        return [t for t in re.findall(r"[a-z]+", text) if t not in MASKS]
+    tokens = re.findall(r"[a-z]+|\d+|[$\u00a3\u20ac]|!", text)
+    return ["numtoken" if t.isdigit() else "exclaimtoken" if t == "!" else
+            "moneytoken" if t in "$\u00a3\u20ac" else t for t in tokens]
 
-def encode(text, vocab, max_len):
-    ids = [vocab.get(t, UNK) for t in tokenize(text)[:max_len]]
+def encode(text, vocab, cues=False, max_len=MAX_LEN):
+    ids = [vocab.get(t, UNK) for t in tokenize(text, cues)[:max_len]]
     return ids + [PAD] * (max_len - len(ids))
